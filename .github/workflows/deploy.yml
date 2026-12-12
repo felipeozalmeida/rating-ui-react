@@ -49,7 +49,15 @@ jobs:
       # Sharing the host's IPC namespace, as Playwright's Docker guide
       # recommends, still lifts that limit for anything that launches Chromium
       # without the flag.
-      options: --ipc=host
+      # --user 1001 runs the steps as the runner's own user, who owns the
+      # checkout and the home folder GitHub mounts, instead of the image's root.
+      # As root, Git commands after checkout fail ("dubious ownership"), which
+      # breaks update-screenshots.yml's commit, and Firefox refuses to start.
+      # This job needs neither, but keeps the flag to match that workflow. It's
+      # Playwright's documented GitHub Actions setup:
+      # https://playwright.dev/docs/ci#via-containers
+      # https://github.com/microsoft/playwright/pull/32621
+      options: --ipc=host --user 1001
     steps:
       - name: Checkout
         uses: actions/checkout@v7
