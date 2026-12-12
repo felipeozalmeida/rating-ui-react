@@ -33,10 +33,10 @@ jobs:
 
     runs-on: ubuntu-latest
     # Keep in lockstep with deploy.yml, which checks these references. Its
-    # comments explain the tag and --ipc=host.
+    # comments explain the tag, --ipc=host and --user.
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --ipc=host
+      options: --ipc=host --user 1001
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v7
