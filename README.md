@@ -79,7 +79,7 @@ environments. If only `.browser.` turns red, the spec belongs there.
 A spec without a qualifier fails lint.
 
 `.visual.` specs compare screenshots with `toMatchScreenshot`. Fonts, the OS
-and even the CPU change how a page renders, so they only run in CI, inside the
+and even the CPU can change how a page renders, so they only run in CI, inside the
 same Playwright image every time, and `npm run test:unit` skips them locally.
 To create or update their reference images, push your branch and run the
 **Update visual regression screenshots** workflow on it from the Actions tab. It commits the new references to the branch. That commit is pushed with
