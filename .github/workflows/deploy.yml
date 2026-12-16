@@ -41,9 +41,9 @@ jobs:
     # bump could also swap the OS, fonts and libraries that pages render with.
     # Changing the OS should be its own deliberate change. This pins CI's
     # environment only: local runs still get the host's OS, fonts and Chromium
-    # build. Even this same image doesn't render like CI on a machine with
-    # another CPU architecture, such as Apple Silicon versus CI's x64 runners,
-    # so visual references come only from CI.
+    # build. Even this same image can render slightly differently on a machine
+    # with another CPU architecture, such as Apple Silicon versus CI's x64
+    # runners, so visual references come only from CI.
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
       # Playwright and lighthouserc.base.cjs both launch Chromium with
