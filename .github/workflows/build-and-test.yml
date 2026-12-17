@@ -1,7 +1,11 @@
-# Workflow for building and testing, called by deploy.yml
+# Workflow for building and testing, shared by pull requests and deploy.yml
 name: Build and test
 
 on:
+  # Runs on pull requests targeting the default branch
+  pull_request:
+    branches: ['main']
+
   # Allows deploy.yml to run the same build and tests before it deploys
   workflow_call:
 
@@ -9,6 +13,12 @@ on:
 # permissions that deploy.yml would otherwise pass on when it calls this.
 permissions:
   contents: read
+
+# A new push to a pull request cancels its outdated run. This can't be the same
+# group as deploy.yml's, or its run would cancel itself when it calls this.
+concurrency:
+  group: build-and-test@${{ github.ref }}
+  cancel-in-progress: true
 
 # To avoid installing Git Hooks on CI servers or in Docker, use HUSKY=0
 env:
@@ -63,6 +73,8 @@ jobs:
       - name: Run tests
         run: npm test
         env:
+          # Empty on pull requests from forks, which get no secrets. Lighthouse
+          # CI then only warns that the token isn't set.
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
       - name: Upload screenshot diffs artifact
@@ -88,7 +100,8 @@ jobs:
           include-hidden-files: true
 
       - name: Upload Pages artifact
-        # deploy.yml's deploy job publishes it
+        # Only for deploy.yml, whose deploy job publishes it
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-pages-artifact@v5
         with:
           # Upload dist folder
