@@ -20,97 +20,24 @@ concurrency:
   group: 'pages'
   cancel-in-progress: true
 
-# To avoid installing Git Hooks on CI servers or in Docker, use HUSKY=0
-env:
-  HUSKY: 0
-
 jobs:
-  deploy:
+  build-and-test:
     # Manual runs can start from any branch, but the github-pages environment
-    # only accepts deployments from main.
+    # only accepts deployments from main. Skipping this job skips deploy too.
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build-and-test.yml
+    secrets: inherit
+
+  deploy:
+    # Publishes the Pages artifact that build-and-test uploads
+    needs: build-and-test
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    # Playwright's image ships the browsers and their system libraries, so CI
-    # doesn't install them. The version in the tag has to match `playwright` in
-    # package.json, or the Chromium that Vitest and Lighthouse ask for won't be
-    # in the image. `-noble` pins the OS to Ubuntu 24.04: a tag without it
-    # follows whichever Ubuntu Playwright makes the default, so a Playwright
-    # bump could also swap the OS, fonts and libraries that pages render with.
-    # Changing the OS should be its own deliberate change. This pins CI's
-    # environment only: local runs still get the host's OS, fonts and Chromium
-    # build. Even this same image can render slightly differently on a machine
-    # with another CPU architecture, such as Apple Silicon versus CI's x64
-    # runners, so visual references come only from CI.
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
-      # Playwright and lighthouserc.base.cjs both launch Chromium with
-      # --disable-dev-shm-usage, so neither needs Docker's 64MB /dev/shm.
-      # Sharing the host's IPC namespace, as Playwright's Docker guide
-      # recommends, still lifts that limit for anything that launches Chromium
-      # without the flag.
-      # --user 1001 runs the steps as the runner's own user, who owns the
-      # checkout and the home folder GitHub mounts, instead of the image's root.
-      # As root, Git commands after checkout fail ("dubious ownership"), which
-      # breaks update-screenshots.yml's commit, and Firefox refuses to start.
-      # This job needs neither, but keeps the flag to match that workflow. It's
-      # Playwright's documented GitHub Actions setup:
-      # https://playwright.dev/docs/ci#via-containers
-      # https://github.com/microsoft/playwright/pull/32621
-      options: --ipc=host --user 1001
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Run tests
-        run: npm test
-        env:
-          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
-
-      - name: Upload screenshot diffs artifact
-        # Failed visual specs leave their actual and diff images here, and any
-        # failed browser spec a failure screenshot.
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: vitest-attachments
-          path: './.vitest/attachments'
-          retention-days: 7
-          include-hidden-files: true
-          if-no-files-found: ignore
-
-      - name: Upload lighthouseci-reports artifact
-        # Also upload when tests fail, since that is when the reports matter.
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: lighthouseci-reports
-          path: './.lighthouseci-reports'
-          retention-days: 7
-          include-hidden-files: true
-
       - name: Setup Pages
         uses: actions/configure-pages@v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          # Upload dist folder
-          path: './dist'
 
       - name: Deploy to GitHub Pages
         id: deployment

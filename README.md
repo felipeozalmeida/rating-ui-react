@@ -81,10 +81,12 @@ A spec without a qualifier fails lint.
 `.visual.` specs compare screenshots with `toMatchScreenshot`. Fonts, the OS
 and even the CPU can change how a page renders, so they only run in CI, inside the
 same Playwright image every time, and `npm run test:unit` skips them locally.
+CI runs them on pull requests into `main` and again before each deploy.
 To create or update their reference images, push your branch and run the
-**Update visual regression screenshots** workflow on it from the Actions tab. It commits the new references to the branch. That commit is pushed with
-`GITHUB_TOKEN`, so no `push` workflow runs for it, and deploy checks the new
-references after you merge. When a visual spec fails in CI, the
+**Update visual regression screenshots** workflow on it from the Actions tab. It
+commits the new references to the branch. That commit is pushed with
+`GITHUB_TOKEN`, so on an open pull request its checks wait until someone with
+write access approves them. When a visual spec fails in CI, the
 `vitest-attachments` artifact holds the actual and diff images, plus a
 screenshot of every failed browser spec.
 
