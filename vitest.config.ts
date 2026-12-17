@@ -18,10 +18,11 @@ const browser = () => ({
 })
 
 // Screenshots only match the environment that took them, so visual specs run
-// in CI alone, inside the Playwright image that deploy.yml pins. Locally the
-// project doesn't exist: `vitest run` skips it and `--project visual` fails
-// with "No projects matched". New references come from the "Update visual
-// regression screenshots" workflow, never from a local run.
+// in CI alone, inside the Playwright image that build-and-test.yml pins.
+// Locally the project doesn't exist: `vitest run` skips it and
+// `--project visual` fails with "No projects matched". New references come
+// from the "Update visual regression screenshots" workflow, never from a local
+// run.
 // https://vitest.dev/guide/browser/visual-regression-testing
 const visualProjects: TestProjectInlineConfiguration[] = process.env['CI']
   ? [
